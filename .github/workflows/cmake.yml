@@ -1,0 +1,37 @@
+name: Build RP2350 Firmware
+
+run-name: Build RP2350 by @${{ github.actor }}
+
+on:
+  push:
+    branches: [ "rp2350" ]
+  pull_request:
+    branches: [ "rp2350" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        submodules: recursive
+
+    - name: Install Build Dependencies
+      run: |
+        sudo apt-get update
+        sudo apt install -y cmake gcc-arm-none-eabi libnewlib-arm-none-eabi build-essential libstdc++-arm-none-eabi-newlib python3
+
+    - name: Build Pico 2W Firmware
+      run: |
+        cmake -B ${{github.workspace}}/build -DCMAKE_BUILD_TYPE=Release -DPICO_BOARD=pico2_w
+        cmake --build ${{github.workspace}}/build --config Release
+
+    - name: Upload Firmware
+      uses: actions/upload-artifact@v4
+      with:
+        name: OpenTrickler_RP2350_Pico2W
+        path: |
+          build/*.uf2
