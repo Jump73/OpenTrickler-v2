@@ -1,5 +1,7 @@
-# OpenTrickler RP2040 Controller 
+# OpenTrickler RP2040 Controller
 This repo is for the firmware that utilises the Raspberry Pi RP2040 micro controller OpenTrickler RP2040 Controller.
+
+**Looking for Pico 2W (RP2350)?** Switch to the [rp2350 branch](https://github.com/CavemansToys/OpenTrickler-v2/tree/rp2350).
 
 Join our [discord server](https://discord.gg/ZhdThA2vrW) for help and development information.
 
