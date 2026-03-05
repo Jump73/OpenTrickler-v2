@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.25)
 
 # Set project data
 set(PROJECT_NAME "OpenTricklerController")
-set(TARGET_NAME "OpenTrickler_2.9.0_RP2350")
+set(TARGET_NAME "OpenTrickler_2.9.1_RP2350")
 
 message("CMAKE_SOURCE_DIR: ${CMAKE_SOURCE_DIR}")
 

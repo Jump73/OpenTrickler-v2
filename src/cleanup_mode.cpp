@@ -145,9 +145,6 @@ uint8_t cleanup_mode_menu() {
                 break;
             case BUTTON_ENCODER_ROTATE_CCW:
                 cleanup_mode_config.trickler_speed -= 1;
-                if (cleanup_mode_config.trickler_speed < 0.0f) {
-                    cleanup_mode_config.trickler_speed = 0.0f;
-                }
                 motor_set_speed(SELECT_BOTH_MOTOR, cleanup_mode_config.trickler_speed);
                 break;
 
