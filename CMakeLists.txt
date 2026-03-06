@@ -97,9 +97,6 @@ add_library(u8g2_mui
 )
 target_link_libraries(u8g2_mui u8g2)
 
-# Pull in src
-add_subdirectory(${SRC_DIRECTORY})
-
 # Collect all source files
 file(GLOB SRC ${SRC_DIRECTORY}/*.c 
               ${SRC_DIRECTORY}/*.cpp)
