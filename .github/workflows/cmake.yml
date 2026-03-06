@@ -22,7 +22,17 @@ jobs:
     - name: Install Build Dependencies
       run: |
         sudo apt-get update
-        sudo apt install -y cmake gcc-arm-none-eabi libnewlib-arm-none-eabi build-essential libstdc++-arm-none-eabi-newlib python3
+        sudo apt install -y cmake gcc-arm-none-eabi libnewlib-arm-none-eabi build-essential libstdc++-arm-none-eabi-newlib python3 python3-pip
+        pip3 install minify_html
+
+    - name: Generate HTML Headers
+      run: |
+        cd ${{github.workspace}}
+        python3 scripts/html2header.py -f src/html/web_portal.html -o src/web_portal.html.h
+        python3 scripts/html2header.py -f src/html/web_portal_basic.html -o src/web_portal_basic.html.h
+        python3 scripts/html2header.py -f src/html/display_mirror.html -o src/display_mirror.html.h
+        python3 scripts/html2header.py -f src/html/wizard.html -o src/wizard.html.h
+        python3 scripts/html2header.py -f src/html/plot_weight.html -o src/plot_weight.html.h
 
     - name: Build Pico W Firmware
       run: |
