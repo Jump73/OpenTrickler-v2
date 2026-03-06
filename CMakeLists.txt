@@ -120,10 +120,6 @@ target_link_libraries("${TARGET_NAME}"
     hardware_spi
     hardware_i2c
     hardware_pwm
-    hardware_dma
-    hardware_flash
-    hardware_sync
-    hardware_watchdog
     FreeRTOS-Kernel
     FreeRTOS-Kernel-Heap4
     u8g2
@@ -133,9 +129,6 @@ target_link_libraries("${TARGET_NAME}"
 
     # Required by cyw43 wireless module
     pico_cyw43_arch_lwip_sys_freertos
-
-    # Required for OTA firmware updates
-    pico_flash
 )
 
 # Configure AP IP address (192.168.4.1)
