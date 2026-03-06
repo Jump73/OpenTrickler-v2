@@ -54,8 +54,9 @@ SET(CMAKE_CXX_FLAGS  "${CMAKE_CXX_FLAGS} -fdata-sections -ffunction-sections -Wa
 # Application
 add_executable("${TARGET_NAME}")
 
-# Include source
+# Include source and generated files
 include_directories(${SRC_DIRECTORY})
+include_directories(${SRC_DIRECTORY}/generated)
 
 # Pull in FreeRTOS - select correct port based on platform (RP2040 vs RP2350)
 if ("${PICO_PLATFORM}" STREQUAL "rp2040")
@@ -96,6 +97,9 @@ add_library(u8g2_mui
     ${U8G2_MUI_DIRECTORY}/u8g2_box.c
 )
 target_link_libraries(u8g2_mui u8g2)
+
+# Include src build commands (HTML generation, PIO headers, version, etc.)
+include(${SRC_DIRECTORY}/src_CMakeLists.txt)
 
 # Collect all source files
 file(GLOB SRC ${SRC_DIRECTORY}/*.c 
