@@ -47,11 +47,24 @@ SET(CMAKE_CXX_FLAGS  "${CMAKE_CXX_FLAGS} -fdata-sections -ffunction-sections -Wa
 # Application
 add_executable("${TARGET_NAME}")
 
-# Include source
+# Include source and generated files
 include_directories(${SRC_DIRECTORY})
+include_directories(${SRC_DIRECTORY}/generated)
 
-# Pull in FreeRTOS
-include(${FREERTOS_SRC_DIRECTORY}/portable/ThirdParty/GCC/RP2040/FreeRTOS_Kernel_import.cmake)
+# Pull in FreeRTOS - select correct port based on platform (RP2040 vs RP2350)
+if ("${PICO_PLATFORM}" STREQUAL "rp2040")
+    message(STATUS "Using FreeRTOS port for RP2040")
+    include(${FREERTOS_SRC_DIRECTORY}/portable/ThirdParty/GCC/RP2040/FreeRTOS_Kernel_import.cmake)
+elseif("${PICO_PLATFORM}" STREQUAL "rp2350-arm-s")
+    message(STATUS "Using FreeRTOS port for RP2350 ARM (Non-TrustZone)")
+    include(${FREERTOS_SRC_DIRECTORY}/portable/ThirdParty/GCC/RP2350_ARM_NTZ/FreeRTOS_Kernel_import.cmake)
+elseif("${PICO_PLATFORM}" STREQUAL "rp2350-riscv")
+    message(STATUS "Using FreeRTOS port for RP2350 RISC-V")
+    include(${FREERTOS_SRC_DIRECTORY}/portable/ThirdParty/GCC/RP2350_RISC-V/FreeRTOS_Kernel_import.cmake)
+else()
+    message(STATUS "Unknown platform '${PICO_PLATFORM}', defaulting to RP2350 ARM port")
+    include(${FREERTOS_SRC_DIRECTORY}/portable/ThirdParty/GCC/RP2350_ARM_NTZ/FreeRTOS_Kernel_import.cmake)
+endif()
 
 # Pull in u8g2
 add_subdirectory(${U8G2_SRC_DIRECYTORY})
@@ -78,8 +91,8 @@ add_library(u8g2_mui
 )
 target_link_libraries(u8g2_mui u8g2)
 
-# Pull in src
-add_subdirectory(${SRC_DIRECTORY})
+# Include src build commands (HTML generation, PIO headers, version, etc.)
+include(${SRC_DIRECTORY}/src_CMakeLists.txt)
 
 # Collect all source files
 file(GLOB SRC ${SRC_DIRECTORY}/*.c 
