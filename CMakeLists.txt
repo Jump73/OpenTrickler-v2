@@ -2,7 +2,12 @@ cmake_minimum_required(VERSION 3.25)
 
 # Set project data
 set(PROJECT_NAME "OpenTricklerController")
-set(TARGET_NAME "app")
+set(TARGET_NAME "OpenTrickler_2.9.0_RP2350")
+
+# Target board - can be overridden with -DPICO_BOARD=xxx
+if(NOT DEFINED PICO_BOARD)
+    set(PICO_BOARD pico2_w)
+endif()
 
 message("CMAKE_SOURCE_DIR: ${CMAKE_SOURCE_DIR}")
 
@@ -30,6 +35,8 @@ set(CMAKE_CXX_STANDARD 17)
 # Set flags and directory variables
 set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG} -O0 -DDEBUG")
 set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -O0 -DDEBUG")
+set(CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE} -Os")
+set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -Os")
 set(SRC_DIRECTORY "${CMAKE_SOURCE_DIR}/src")
 set(FREERTOS_SRC_DIRECTORY "${CMAKE_SOURCE_DIR}/library/FreeRTOS-Kernel")
 set(U8G2_SRC_DIRECYTORY "${CMAKE_SOURCE_DIR}/library/u8g2")
@@ -95,7 +102,7 @@ target_link_libraries(u8g2_mui u8g2)
 include(${SRC_DIRECTORY}/src_CMakeLists.txt)
 
 # Collect all source files
-file(GLOB SRC ${SRC_DIRECTORY}/*.c 
+file(GLOB SRC ${SRC_DIRECTORY}/*.c
               ${SRC_DIRECTORY}/*.cpp)
 
 # Include application source file
@@ -106,7 +113,7 @@ target_sources("${TARGET_NAME}" PUBLIC
 # Include additional headers
 target_include_directories("${TARGET_NAME}" PUBLIC ${CMAKE_SOURCE_DIR}/targets)
 
-# Include libraries1
+# Include libraries
 target_link_libraries("${TARGET_NAME}"
     pico_stdlib
     hardware_pio
@@ -122,8 +129,13 @@ target_link_libraries("${TARGET_NAME}"
 
     # Required by cyw43 wireless module
     pico_cyw43_arch_lwip_sys_freertos
-    pico_lwip_freertos
-    # pico_lwip_http
+)
+
+# Configure AP IP address (192.168.4.1)
+# Make USB serial printf non-blocking so it doesn't stall lwIP callbacks
+target_compile_definitions("${TARGET_NAME}" PRIVATE
+    CYW43_DEFAULT_IP_AP_ADDRESS=0xC0A80401
+    PICO_STDIO_USB_STDOUT_TIMEOUT_US=0
 )
 
 target_link_options("${TARGET_NAME}" PUBLIC -Wl,--gc-sections -Wl,--print-memory-usage)
@@ -131,3 +143,7 @@ target_link_options("${TARGET_NAME}" PUBLIC -Wl,--gc-sections -Wl,--print-memory
 
 # Generate extra outputs
 pico_add_extra_outputs("${TARGET_NAME}")
+
+# Disable USB and UART stdio (not needed - saves memory and boot time)
+pico_enable_stdio_usb("${TARGET_NAME}" 0)
+pico_enable_stdio_uart("${TARGET_NAME}" 0)
