@@ -25,10 +25,57 @@ scale_config_t scale_config;
 
 
 
+uint32_t get_scale_baudrate(scale_baudrate_t scale_baudrate) {
+    uint32_t baudrate_uint = 0;
+
+    switch (scale_baudrate) {
+        case BAUDRATE_4800:
+            baudrate_uint = 4800;
+            break;
+        case BAUDRATE_9600:
+            baudrate_uint = 9600;
+            break;
+        case BAUDRATE_19200:
+            baudrate_uint = 19200;
+            break;
+        default:
+            break;
+    }
+
+    return baudrate_uint;
+}
+
+
+static scale_baudrate_t get_default_baudrate_for_driver(scale_driver_t driver) {
+    switch (driver) {
+        case SCALE_DRIVER_AND_FXI:
+            return BAUDRATE_19200;
+        case SCALE_DRIVER_GNG_JJB:
+        case SCALE_DRIVER_STEINBERG_SBS:
+        case SCALE_DRIVER_USSOLID_JFDBS:
+        case SCALE_DRIVER_JM_SCIENCE:
+        case SCALE_DRIVER_CREEDMOOR:
+        case SCALE_DRIVER_RADWAG_PS_R2:
+        default:
+            return BAUDRATE_9600;
+    }
+}
+
 void set_scale_driver(scale_driver_t scale_driver) {
     // Update the persistent settings
     scale_config.persistent_config.scale_driver = scale_driver;
-    
+
+    // Auto-set default baudrate for the selected driver (matches ESP32 behavior)
+    scale_baudrate_t default_baud = get_default_baudrate_for_driver(scale_driver);
+    if (scale_config.persistent_config.scale_baudrate != default_baud) {
+        scale_config.persistent_config.scale_baudrate = default_baud;
+        uart_init(SCALE_UART, get_scale_baudrate(default_baud));
+        uart_set_format(SCALE_UART, 8, 1, UART_PARITY_NONE);
+        gpio_set_function(SCALE_UART_TX, GPIO_FUNC_UART);
+        gpio_set_function(SCALE_UART_RX, GPIO_FUNC_UART);
+        printf("Auto-set baudrate to %u for driver %d\n", (unsigned)get_scale_baudrate(default_baud), scale_driver);
+    }
+
     switch (scale_driver) {
         case SCALE_DRIVER_AND_FXI:
         {
@@ -73,27 +120,6 @@ void set_scale_driver(scale_driver_t scale_driver) {
             break;
     }
 }
-
-uint32_t get_scale_baudrate(scale_baudrate_t scale_baudrate) {
-    uint32_t baudrate_uint = 0;
-
-    switch (scale_baudrate) {
-        case BAUDRATE_4800:
-            baudrate_uint = 4800;
-            break;
-        case BAUDRATE_9600:
-            baudrate_uint = 9600;
-            break;
-        case BAUDRATE_19200:
-            baudrate_uint = 19200;
-            break;
-        default:
-            break;
-    }
-
-    return baudrate_uint;
-}
-
 
 const char * get_scale_driver_string() {
     const char * scale_driver_string = NULL;
@@ -155,6 +181,7 @@ bool scale_init() {
 
     // Initialize UART
     uart_init(SCALE_UART, get_scale_baudrate(scale_config.persistent_config.scale_baudrate));
+    uart_set_format(SCALE_UART, 8, 1, UART_PARITY_NONE);  // 8N1 - explicit, matches ESP32 config
 
     gpio_set_function(SCALE_UART_TX, GPIO_FUNC_UART);
     gpio_set_function(SCALE_UART_RX, GPIO_FUNC_UART);
@@ -277,10 +304,18 @@ bool http_rest_scale_config(struct fs_file *file, int num_params, char *params[]
         if (strcmp(params[idx], "s0") == 0) {
             scale_driver_t driver_idx = (scale_driver_t) atoi(values[idx]);
             set_scale_driver(driver_idx);
+            save_to_eeprom = true;  // Always persist driver selection
         }
         else if (strcmp(params[idx], "s1") == 0) {
             scale_baudrate_t baudrate_idx = (scale_baudrate_t) atoi(values[idx]);
-            scale_config.persistent_config.scale_baudrate = baudrate_idx;
+            if (scale_config.persistent_config.scale_baudrate != baudrate_idx) {
+                scale_config.persistent_config.scale_baudrate = baudrate_idx;
+                // Reinitialize UART immediately with new baudrate (no reboot required)
+                uart_init(SCALE_UART, get_scale_baudrate(baudrate_idx));
+                uart_set_format(SCALE_UART, 8, 1, UART_PARITY_NONE);
+                gpio_set_function(SCALE_UART_TX, GPIO_FUNC_UART);
+                gpio_set_function(SCALE_UART_RX, GPIO_FUNC_UART);
+            }
         }
         else if (strcmp(params[idx], "ee") == 0) {
             save_to_eeprom = string_to_boolean(values[idx]);
