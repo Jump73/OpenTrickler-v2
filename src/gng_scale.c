@@ -76,6 +76,9 @@ void _gng_scale_listener_task(void *p) {
     gngscale_standard_data_format_t frame;
 
     while (true) {
+        // Reset frame buffer index at the start of each poll cycle (fixes partial-frame carryover on timeout)
+        string_buf_idx = 0;
+
         // Clear any stale data in RX buffer before sending request
         while (uart_is_readable(SCALE_UART)) {
             uart_getc(SCALE_UART);
