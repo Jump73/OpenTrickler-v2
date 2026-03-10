@@ -169,6 +169,7 @@
                         <button class="btn btn-success" onclick="setPicoLed(true)">LED On</button>
                         <button class="btn btn-neutral" onclick="setPicoLed(false)">LED Off</button>
                     </div>
+                    <button class="btn btn-accent w-full" onclick="scaleForceZero()">Scale Zero / Tare</button>
                 </div>
             </div>
 
@@ -993,6 +994,8 @@
                                 </div>
                             </div>
 
+                            <button class="btn btn-accent w-full" onclick="scaleForceZero()">Scale Zero / Tare</button>
+
                             <div class="divider"></div>
 
                             <!-- Control Buttons -->
@@ -1068,7 +1071,7 @@
                                 <!-- Overthrow explanation (matches LED colors) -->
                                 <div class="text-xs text-gray-500 bg-base-200 rounded p-2">
                                     <strong>Overthrow:</strong> + over target, - under target<br>
-                                    <span class="text-success">■</span> Good (±0.02g) |
+                                    <span class="text-success">■</span> Good (±0.02gn) |
                                     <span class="text-warning">■</span> Under |
                                     <span class="text-error">■</span> Over
                                 </div>
@@ -1562,6 +1565,10 @@
 
     function setPicoLed(on) {
         fetch('/rest/pico_led?state=' + (on ? '1' : '0')).catch(() => {});
+    }
+
+    function scaleForceZero() {
+        fetch('/rest/scale_action?a0=1').catch(() => {});
     }
 
     // Switch pages
@@ -2564,7 +2571,7 @@ function resetToAP() {        if (confirm("This will disable WiFi and reboot int
                 row.innerHTML = `
                     <td>${i + 1}</td>
                     <td>#${drop.profile}</td>
-                    <td class="${overthrowClass}">${drop.overthrow >= 0 ? '+' : ''}${drop.overthrow.toFixed(3)}g</td>
+                    <td class="${overthrowClass}">${drop.overthrow >= 0 ? '+' : ''}${drop.overthrow.toFixed(3)}gn</td>
                     <td>${(drop.time / 1000).toFixed(1)}s</td>
                 `;
                 tbody.appendChild(row);
