@@ -2564,13 +2564,22 @@ function resetToAP() {        if (confirm("This will disable WiFi and reboot int
                 return;
             }
 
+            const profileSelect = document.getElementById("aiTuningProfileSelect");
+            function getProfileName(idx) {
+                if (profileSelect) {
+                    const opt = profileSelect.querySelector(`option[value="${idx}"]`);
+                    if (opt) return opt.text;
+                }
+                return "#" + idx;
+            }
+
             for (let i = 0; i < data.drops.length; i++) {
                 const drop = data.drops[i];
                 const row = document.createElement("tr");
                 const overthrowClass = drop.overthrow > 0.02 ? 'text-error' : drop.overthrow < -0.02 ? 'text-warning' : 'text-success';
                 row.innerHTML = `
                     <td>${i + 1}</td>
-                    <td>#${drop.profile}</td>
+                    <td>${getProfileName(drop.profile)}</td>
                     <td class="${overthrowClass}">${drop.overthrow >= 0 ? '+' : ''}${drop.overthrow.toFixed(3)}gn</td>
                     <td>${(drop.time / 1000).toFixed(1)}s</td>
                 `;
