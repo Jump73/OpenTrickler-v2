@@ -1,5 +1,6 @@
 /*
- * FreeRTOS Configuration for OpenTrickler RP2350
+ * FreeRTOS Configuration for OpenTrickler (RP2040 + RP2350)
+ * Supports both chips via PICO_RP2350 / PICO_RP2040 macros set by pico-sdk
  */
 
 #ifndef FREERTOS_CONFIG_H
@@ -36,8 +37,12 @@
 /* Memory allocation related definitions. */
 #define configSUPPORT_STATIC_ALLOCATION         0
 #define configSUPPORT_DYNAMIC_ALLOCATION        1
-/* RP2350 has 520KB RAM - use larger heap */
+/* RP2350 has 520KB RAM -> 256KB heap; RP2040 has 264KB RAM -> 128KB heap */
+#if defined(PICO_RP2350)
 #define configTOTAL_HEAP_SIZE                   (256*1024)
+#else
+#define configTOTAL_HEAP_SIZE                   (128*1024)
+#endif
 #define configAPPLICATION_ALLOCATED_HEAP        0
 
 /* Hook function related definitions. */
@@ -58,7 +63,12 @@
 #define configUSE_TIMERS                        1
 #define configTIMER_TASK_PRIORITY               ( configMAX_PRIORITIES - 1 )
 #define configTIMER_QUEUE_LENGTH                10
+/* RP2040 software float uses more stack; RP2350 hardware FPU is more efficient */
+#if defined(PICO_RP2350)
 #define configTIMER_TASK_STACK_DEPTH            512
+#else
+#define configTIMER_TASK_STACK_DEPTH            1024
+#endif
 
 /* SMP (Symmetric MultiProcessing) Specific Configuration */
 #define configNUMBER_OF_CORES                   2
@@ -67,7 +77,7 @@
 #define configUSE_CORE_AFFINITY                 1
 #define configUSE_PASSIVE_IDLE_HOOK             0
 
-/* RP2350 specific */
+/* RP2040 / RP2350 pico-sdk interop */
 #define configSUPPORT_PICO_SYNC_INTEROP         1
 #define configSUPPORT_PICO_TIME_INTEROP         1
 
@@ -95,11 +105,17 @@
 #define INCLUDE_xTaskResumeFromISR              1
 #define INCLUDE_xQueueGetMutexHolder            1
 
-/* RP2350 port requirements (needed when building for pico2_w) */
+/* ARM Cortex-M33 (RP2350) port requirements - ignored by RP2040 (Cortex-M0+) port */
 #define configENABLE_MPU                        0
 #define configENABLE_TRUSTZONE                  0
 #define configRUN_FREERTOS_SECURE_ONLY          1
 #define configMAX_SYSCALL_INTERRUPT_PRIORITY    16
+/* RP2350 has hardware FPU (Cortex-M33) - FreeRTOS must save/restore FPU registers on context switch
+ * RP2040 has no FPU (Cortex-M0+) - uses software float library, no FPU context needed */
+#if defined(PICO_RP2350)
 #define configENABLE_FPU                        1
+#else
+#define configENABLE_FPU                        0
+#endif
 
 #endif /* FREERTOS_CONFIG_H */

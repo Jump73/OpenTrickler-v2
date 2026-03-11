@@ -2,14 +2,17 @@ cmake_minimum_required(VERSION 3.25)
 
 # Set project data
 set(PROJECT_NAME "OpenTricklerController")
-set(TARGET_NAME "OpenTrickler_2.9.0_RP2350")
+set(PROJECT_VERSION "2.9.0")
 
 # Target board - can be overridden with -DPICO_BOARD=xxx
+# RP2040: cmake -DPICO_BOARD=pico_w ..   (default)
+# RP2350: cmake -DPICO_BOARD=pico2_w ..
 if(NOT DEFINED PICO_BOARD)
-    set(PICO_BOARD pico2_w)
+    set(PICO_BOARD pico_w)
 endif()
 
 message("CMAKE_SOURCE_DIR: ${CMAKE_SOURCE_DIR}")
+message("PICO_BOARD: ${PICO_BOARD}")
 
 # Set env variable 'PICO_SDK_PATH' to the local Pico SDK
 # Comment out the set() if you have a global copy of the
@@ -17,8 +20,17 @@ message("CMAKE_SOURCE_DIR: ${CMAKE_SOURCE_DIR}")
 set(ENV{PICO_SDK_PATH} "${CMAKE_SOURCE_DIR}/library/pico-sdk")
 set(PICO_SDK_PATH $ENV{PICO_SDK_PATH})
 
-# Include the Pico SDK
+# Include the Pico SDK - this sets PICO_PLATFORM based on PICO_BOARD
 include(${PICO_SDK_PATH}/pico_sdk_init.cmake)
+
+# Set target name based on detected platform (must be after pico_sdk_init.cmake include)
+if("${PICO_PLATFORM}" STREQUAL "rp2040")
+    set(TARGET_NAME "OpenTrickler_${PROJECT_VERSION}_RP2040")
+    message(STATUS "Building for RP2040 (Cortex-M0+, software float)")
+else()
+    set(TARGET_NAME "OpenTrickler_${PROJECT_VERSION}_RP2350")
+    message(STATUS "Building for RP2350 (Cortex-M33, hardware FPU) [platform: ${PICO_PLATFORM}]")
+endif()
 
 # Name the project
 project(${PROJECT_NAME}
@@ -35,8 +47,15 @@ set(CMAKE_CXX_STANDARD 17)
 # Set flags and directory variables
 set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG} -O0 -DDEBUG")
 set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -O0 -DDEBUG")
-set(CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE} -Os")
-set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -Os")
+# RP2040: -Os optimizes for size (264KB flash limit)
+# RP2350: -O3 leverages hardware FPU and larger flash for maximum speed
+if("${PICO_PLATFORM}" STREQUAL "rp2040")
+    set(CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE} -Os")
+    set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -Os")
+else()
+    set(CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE} -O3")
+    set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O3")
+endif()
 set(SRC_DIRECTORY "${CMAKE_SOURCE_DIR}/src")
 set(FREERTOS_SRC_DIRECTORY "${CMAKE_SOURCE_DIR}/library/FreeRTOS-Kernel")
 set(U8G2_SRC_DIRECYTORY "${CMAKE_SOURCE_DIR}/library/u8g2")
@@ -69,8 +88,8 @@ elseif("${PICO_PLATFORM}" STREQUAL "rp2350-riscv")
     message(STATUS "Using FreeRTOS port for RP2350 RISC-V")
     include(${FREERTOS_SRC_DIRECTORY}/portable/ThirdParty/GCC/RP2350_RISC-V/FreeRTOS_Kernel_import.cmake)
 else()
-    message(STATUS "Unknown platform '${PICO_PLATFORM}', defaulting to RP2350 ARM port")
-    include(${FREERTOS_SRC_DIRECTORY}/portable/ThirdParty/GCC/RP2350_ARM_NTZ/FreeRTOS_Kernel_import.cmake)
+    message(STATUS "Unknown platform '${PICO_PLATFORM}', defaulting to RP2040 port")
+    include(${FREERTOS_SRC_DIRECTORY}/portable/ThirdParty/GCC/RP2040/FreeRTOS_Kernel_import.cmake)
 endif()
 
 # Pull in u8g2
