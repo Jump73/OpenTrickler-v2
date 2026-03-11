@@ -15,7 +15,27 @@ Previously the project maintained two separate branches:
 | `rp2040` | Pico W (Cortex-M0+) | Software (libm) | 128 KB | `-Os` |
 | `rp2350` | Pico 2W (Cortex-M33) | **Hardware FPU** | 256 KB | `-O3` |
 
-These have been merged into a single `rp2350` branch that builds correctly for both chips. The chip is selected at CMake configure time via `-DPICO_BOARD`.
+The goal was to have a single branch that builds correctly for both chips, selected at CMake configure time via `-DPICO_BOARD`.
+
+### Important: this is NOT a `git merge`
+
+The two branches had **no common ancestor** — `rp2350` was created as a fresh start with a completely separate commit history. A standard `git merge` was therefore not possible:
+
+```
+fatal: rp2040...rp2350: no merge base
+```
+
+However, both branches were already **in sync at the application code level** — they shared the same recent commits (same features, same bug fixes, just different hashes due to the separate histories):
+
+```
+Show profile name instead of index in AI tuning drop history table
+Fix G&G JJB scale: reset buffer index at start of each poll cycle
+Fix scale driver persistence and add Scale Zero/Tare button to web UI
+```
+
+The `rp2350` branch already contained all fixes from `rp2040`, plus RP2350-specific additions (non-blocking `motor_init_task`, multi-display support, larger heap). There was no missing application logic to carry over.
+
+What was done instead: the **build system was modified** on the `rp2350` branch to conditionally compile the correct configuration for each chip. No application source files were changed. The result is one source tree that produces the correct firmware for whichever chip is specified at build time.
 
 ### What changed
 
